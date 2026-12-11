@@ -8,18 +8,19 @@ The production code for these projects belongs to the client, so it is not publi
 
 | Project | What it shows | Stack |
 |---|---|---|
-| [SCV Incremental Migration](./scv-incremental-migration) | Moving a Mainframe/Informatica process to a serverless AWS incremental-load pipeline | AWS Glue, Spark SQL, S3, Parquet, Glue Catalog, Athena |
-| Correspondence XML Letters *(coming next)* | PySpark XML generation with data masking, event-driven delivery | PySpark, Lambda, EventBridge, SQS + DLQ, DynamoDB, Secrets Manager |
+| [SCV Incremental Migration](./scv-incremental-migration) | Moving a Mainframe/Informatica process to a serverless AWS incremental-load pipeline | AWS Glue, S3, Spark SQL, Glue Catalog, Lake Formation, Athena, Parquet, DynamoDB, EventBridge, Secrets Manager, StepFunctions (Orchestration), Auditing logs with CloudWatch |
+| [Correspondence XML Letters](./correspondence-xml-letters) | PySpark XML generation with data masking, event-driven delivery | AWS Glue, S3, PySpark, Lambda, EventBridge, SQS (Simple Queue Service) + DLQ (Dead Letter Queue), DynamoDB, Secrets Manager, StepFunctions (Orchestration), Auditing logs with CloudWatch |
 
 ## Skills
 
-- **Languages and databases:** Python, Java, SQL, MySQL, DynamoDB
+- **Languages and databases:** Python, Java, DynamoDB, SQL, MySQL, PostgreSQL
 - **Big data:** PySpark, Apache Spark, Spark SQL, Parquet, Data Lake, Medallion Architecture
-- **AWS:** S3, Glue ETL, Glue Catalog, Glue Data Quality, Athena, Lambda, SQS, EventBridge, Step Functions, Secrets Manager
+- **AWS:** S3, Glue ETL, Glue Catalog, Glue Data Quality, Athena, Lambda, SQS, EventBridge, Step Functions, Secrets Manager, Lake Formation, CloudWatch
 - **Tools:** Git, GitHub, Jenkins, CI/CD, Jira, Informatica PowerCenter, ServiceNow
 
 ## Contact
 
 - LinkedIn: [linkedin.com/in/syed-umar1908](https://www.linkedin.com/in/syed-umar1908)
 - Email: syedumar24@gmail.com
-- Location: Sharjah, UAE | Immediate joiner
+- Location: Sharjah, UAE
+- Notice Period: Immediate Joiner
