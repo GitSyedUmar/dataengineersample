@@ -1,0 +1,14 @@
+[
+  {
+    "letter_type": "LAPSE",
+    "transformation_query": "SELECT event_type, named_struct('letter_type', event_type, 'generated_date', CAST(current_date() AS STRING)) AS header, named_struct('name', concat(substring(customer_name,1,1),'***'), 'email', concat(substring(email,1,1),'***',substring(email, instr(email,'@'))), 'address', named_struct('line', address_line, 'city', city)) AS policyholder, named_struct('number', concat('*******', substring(policy_number,-4,4)), 'amount_due', amount_due, 'due_date', due_date) AS policy FROM policy_events WHERE event_type = 'LAPSE'"
+  },
+  {
+    "letter_type": "PREMIUM",
+    "transformation_query": "SELECT event_type, named_struct('letter_type', event_type, 'generated_date', CAST(current_date() AS STRING)) AS header, named_struct('name', concat(substring(customer_name,1,1),'***'), 'email', concat(substring(email,1,1),'***',substring(email, instr(email,'@'))), 'address', named_struct('line', address_line, 'city', city)) AS policyholder, named_struct('number', concat('*******', substring(policy_number,-4,4)), 'amount_due', amount_due, 'due_date', due_date) AS policy FROM policy_events WHERE event_type = 'PREMIUM'"
+  },
+  {
+    "letter_type": "REINSTATEMENT",
+    "transformation_query": "SELECT event_type, named_struct('letter_type', event_type, 'generated_date', CAST(current_date() AS STRING)) AS header, named_struct('name', concat(substring(customer_name,1,1),'***'), 'email', concat(substring(email,1,1),'***',substring(email, instr(email,'@'))), 'address', named_struct('line', address_line, 'city', city)) AS policyholder, named_struct('number', concat('*******', substring(policy_number,-4,4)), 'amount_due', amount_due, 'due_date', due_date) AS policy FROM policy_events WHERE event_type = 'REINSTATEMENT'"
+  }
+]
