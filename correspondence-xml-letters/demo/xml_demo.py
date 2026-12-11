@@ -1,57 +1,123 @@
 """
-Demo: mask sensitive fields, build nested structs, write one XML per letter.
-Synthetic data only. Mirrors the core logic of the Correspondence XML pipeline.
+AWS Glue (PySpark) job: fixed-width flat file -> DataFrame (using a layout file)
+-> transformation SQL stored in DynamoDB -> nested XML letters written to S3.
 
-Run:  pip install pyspark
-      cd demo && python xml_demo.py
+Synthetic-data demo of the Correspondence XML pipeline. Runs inside a Glue Spark job.
+
+Glue job parameters (Job details > Job parameters):
+    --INPUT_PATH      s3://<bucket>/input/policy_events.fixed.txt
+    --LAYOUT_PATH     s3://<bucket>/config/layout.csv
+    --CONFIG_TABLE    letter_config            (DynamoDB table, partition key: letter_type)
+    --OUTPUT_BUCKET   <bucket>
+    --OUTPUT_PREFIX   curated/xml
+
+IAM role needs: s3:GetObject / s3:PutObject on the bucket, dynamodb:Scan on the table.
 """
-import os
-from pyspark.sql import SparkSession, functions as F
-from xml_utils import dict_to_xml
+import sys
+import boto3
+import xml.etree.ElementTree as ET
 
-spark = (SparkSession.builder
-         .appName("xml-letters-demo")
-         .master("local[*]")
-         .getOrCreate())
+from awsglue.utils import getResolvedOptions
+from awsglue.context import GlueContext
+from awsglue.job import Job
+from pyspark.context import SparkContext
+from pyspark.sql import functions as F
 
-df = spark.read.option("header", True).csv("sample_data/policy_events.csv")
-
-# 1. Data masking (keep last 4 of policy number; hide most of email and name)
-masked = (df
-    .withColumn("policy_number", F.concat(F.lit("*******"), F.substring("policy_number", -4, 4)))
-    .withColumn("email", F.regexp_replace("email", r"(^.).*(@.*$)", r"$1***$2"))
-    .withColumn("customer_name", F.regexp_replace("customer_name", r"(\b\w)\w*", r"$1***")))
-
-# 2. Nested structs: header / policyholder (with address) / policy
-nested = masked.select(
-    "event_type",
-    F.struct(
-        F.col("event_type").alias("letter_type"),
-        F.current_date().cast("string").alias("generated_date"),
-    ).alias("header"),
-    F.struct(
-        F.col("customer_name").alias("name"),
-        F.col("email").alias("email"),
-        F.struct(
-            F.col("address_line").alias("line"),
-            F.col("city").alias("city"),
-        ).alias("address"),
-    ).alias("policyholder"),
-    F.struct(
-        F.col("policy_number").alias("number"),
-        F.col("amount_due").alias("amount_due"),
-        F.col("due_date").alias("due_date"),
-    ).alias("policy"),
+# ---------------------------------------------------------------------------
+# Glue boilerplate
+# ---------------------------------------------------------------------------
+args = getResolvedOptions(
+    sys.argv,
+    ["JOB_NAME", "INPUT_PATH", "LAYOUT_PATH", "CONFIG_TABLE", "OUTPUT_BUCKET", "OUTPUT_PREFIX"],
 )
+sc = SparkContext()
+glue_context = GlueContext(sc)
+spark = glue_context.spark_session
+job = Job(glue_context)
+job.init(args["JOB_NAME"], args)
 
-# 3. Convert each row to XML and write one file per letter
-os.makedirs("output/xml", exist_ok=True)
-for i, row in enumerate(nested.collect(), start=1):
-    data = row.asDict(recursive=True)
-    letter_type = data.pop("event_type")
-    xml = dict_to_xml("letter", data)
-    with open(f"output/xml/{letter_type.lower()}_{i:04d}.xml", "w") as f:
-        f.write(xml)
 
-print("Wrote", len(os.listdir("output/xml")), "XML files to output/xml")
-spark.stop()
+# ---------------------------------------------------------------------------
+# 1. Layout file (colname, start, length, datatype) from S3. start is 1-based.
+# ---------------------------------------------------------------------------
+layout = (spark.read.option("header", True)
+          .csv(args["LAYOUT_PATH"])
+          .collect())                      # tiny file, safe to collect
+
+# ---------------------------------------------------------------------------
+# 2. Fixed-width file from S3 as plain text (single column "value"),
+#    sliced with substring(start, length), trimmed and cast to its datatype
+# ---------------------------------------------------------------------------
+raw = spark.read.text(args["INPUT_PATH"])
+
+columns = [
+    F.trim(F.substring("value", int(r.start), int(r.length)))
+     .cast(r.datatype)
+     .alias(r.colname)
+    for r in layout
+]
+policy_events = raw.select(*columns)
+policy_events.createOrReplaceTempView("policy_events")
+
+
+# ---------------------------------------------------------------------------
+# 3. Transformation queries from DynamoDB (one item per letter type):
+#    {"letter_type": "LAPSE", "transformation_query": "SELECT policy_id, ... FROM policy_events ..."}
+# ---------------------------------------------------------------------------
+def get_transformation_items(table_name):
+    table = boto3.resource("dynamodb").Table(table_name)
+    response = table.scan()
+    items = response["Items"]
+    while "LastEvaluatedKey" in response:                      # handle pagination
+        response = table.scan(ExclusiveStartKey=response["LastEvaluatedKey"])
+        items.extend(response["Items"])
+    return items
+
+
+# ---------------------------------------------------------------------------
+# 4. Nested row -> XML string (runs on the executors)
+# ---------------------------------------------------------------------------
+def _build(parent, key, value):
+    node = ET.SubElement(parent, key)
+    if isinstance(value, dict):
+        for k, v in value.items():
+            _build(node, k, v)
+    else:
+        node.text = "" if value is None else str(value)
+
+
+def dict_to_xml(root_name, data):
+    root = ET.Element(root_name)
+    for k, v in data.items():
+        _build(root, k, v)
+    return ET.tostring(root, encoding="unicode")
+
+
+def make_partition_writer(bucket, prefix):
+    """Returns a function that writes one XML object per row to S3."""
+    def write_partition(rows):
+        s3 = boto3.client("s3")                               # one client per partition
+        for row in rows:
+            data = row.asDict(recursive=True)                 # nested structs -> nested dicts
+            policy_id = data.pop("policy_id")
+            letter_type = data.pop("event_type")
+            s3.put_object(
+                Bucket=bucket,
+                Key=f"{prefix}/{letter_type.lower()}/{policy_id}.xml",
+                Body=dict_to_xml("letter", data).encode("utf-8"),
+                ContentType="application/xml",
+            )
+    return write_partition
+
+
+# ---------------------------------------------------------------------------
+# 5. Run each stored query with spark.sql and write the XML letters to S3
+#    The S3 object-created events then trigger EventBridge -> Lambda consolidation.
+# ---------------------------------------------------------------------------
+writer = make_partition_writer(args["OUTPUT_BUCKET"], args["OUTPUT_PREFIX"])
+
+for item in get_transformation_items(args["CONFIG_TABLE"]):
+    xml_df = spark.sql(item["transformation_query"])          # xml_df = spark.sql(query)
+    xml_df.foreachPartition(writer)
+
+job.commit()
