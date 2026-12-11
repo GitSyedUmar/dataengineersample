@@ -1,0 +1,10 @@
+colname,start,length,datatype
+policy_id,1,4,string
+event_type,5,13,string
+customer_name,18,15,string
+email,33,25,string
+policy_number,58,11,string
+amount_due,69,8,"decimal(10,2)"
+due_date,77,10,date
+address_line,87,20,string
+city,107,12,string
