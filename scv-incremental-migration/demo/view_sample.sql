@@ -1,13 +1,20 @@
 WITH maintbl AS (
   SELECT
   *,
-  ROW_NUMBER() OVER (PARTITION BY abc_policynum ORDER BY abc_policynum DESC) as pol_rnk
+  ROW_NUMBER() OVER (PARTITION BY policy_number ORDER BY policy_number ASC) as pol_rnk
   FROM xtbl
 )
 
 SELECT
-  abc_policy,
-  abc_city
+  policy_id,
+  event_type,
+  customer_name,
+  email,
+  policy_number,
+  amount_due,
+  due_date,
+  address_line,
+  city
 FROM
   maintbl
 WHERE
