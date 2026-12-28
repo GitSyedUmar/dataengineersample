@@ -2,7 +2,7 @@
 
 Data Engineer with 3+ years of experience building serverless, data lake ETL pipelines on AWS for a US insurance client.
 
-The production code for these projects belongs to the client, so it is not published here. Instead, each project below is documented as a **case study**: the business problem, architecture, pipeline flow, design decisions and results. Where useful, I have re-created the core logic as a small demo using **synthetic data**.
+Each project below is documented as a **case study**: the business problem, architecture, pipeline flow, design decisions and results. Where useful, I have re-created the core logic as a small demo using **synthetic data**.
 
 ## Projects
 
