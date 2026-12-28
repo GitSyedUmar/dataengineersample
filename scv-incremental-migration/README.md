@@ -1,4 +1,4 @@
-# SCV Incremental Migration (Mainframe to AWS)
+# SCV Incremental Migration (Mainframe to AWS | SparkSQL | Glue Catalog)
 
 > Case study. This repo documents the design and includes a demo of the core delta logic on synthetic data.
 
