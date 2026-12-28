@@ -1,6 +1,6 @@
-# Correspondence XML Letters (PySpark + Event-Driven AWS)
+# Correspondence XML Letters (PySpark (Glue) + Event-Driven AWS)
 
-> Case study. Client code and data are confidential, so this repo documents the design and includes a demo of the core logic on synthetic data.
+> Case study. This repo documents the design and includes a demo of the core logic on synthetic data.
 
 ## Business Problem
 
@@ -21,7 +21,7 @@ Once the XMLs land in S3, an automatic trigger **consolidates them into a single
 
 ## Tech stack
 
-PySpark, AWS Lambda, EventBridge, SQS and DLQ, DynamoDB, S3, AWS Secrets Manager, ServiceNow (incident handling)
+PySpark (AWS Glue Python Script), AWS Lambda, EventBridge, SQS and DLQ, DynamoDB, S3, AWS Secrets Manager, StepFunction, ServiceNow (incident handling)
 
 ## Contents
 
