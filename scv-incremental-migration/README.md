@@ -1,6 +1,6 @@
 # SCV Incremental Migration (Mainframe to AWS)
 
-> Case study. Client code and data are confidential, so this repo documents the design and includes a demo of the core delta logic on synthetic data.
+> Case study. This repo documents the design and includes a demo of the core delta logic on synthetic data.
 
 ## Business problem
 
@@ -22,11 +22,11 @@ The pipeline now runs as **ODH (AWS) to SCV (AWS)**, with no dependency on Infor
 
 ## Data covered
 
-Policy, customer, address, coverage and funds data.
+Policy, Customer, Address, Coverage and Funds data.
 
 ## Tech stack
 
-AWS Glue (ETL), Spark SQL, PySpark, S3, Parquet, Glue Data Catalog, Athena
+AWS Glue (ETL), Spark SQL, PySpark, S3, Parquet, Glue Data Catalog, Athena, Iceberg
 
 ## Contents
 
