@@ -34,7 +34,7 @@ flowchart LR
 | Layer | Purpose |
 |---|---|
 | Raw (staging) | Daily snapshot as received from ODH |
-| Transformed | Cleaned and conformed policy, customer, address, coverage and funds data |
+| Transformed | Cleaned and conformed policy, customer, address, coverage and funds data with Iceberg |
 | Curated | Partitioned Parquet, registered in the Glue Catalog, queryable via Athena |
 
 Consistency across the raw, transformed and curated layers follows a Medallion-style design.
